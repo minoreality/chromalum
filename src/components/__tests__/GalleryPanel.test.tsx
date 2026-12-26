@@ -185,7 +185,7 @@ describe("GalleryPanel", () => {
       const grid = container.querySelector<HTMLElement>(".gallery-grid");
 
       expect(grid?.style.getPropertyValue("--gallery-thumb-track")).toBe("176px");
-      expect(grid?.style.gridTemplateColumns).toBe("repeat(2, minmax(0, 1fr))");
+      expect(grid?.style.gridTemplateColumns).toBe("repeat(2, minmax(0px, 1fr))");
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: originalInnerWidth });
     }
@@ -201,7 +201,7 @@ describe("GalleryPanel", () => {
 
       const grid = container.querySelector<HTMLElement>(".gallery-grid");
       expect(grid?.style.getPropertyValue("--gallery-thumb-track")).toBe("115px");
-      expect(grid?.style.gridTemplateColumns).toBe("repeat(3, minmax(0, 1fr))");
+      expect(grid?.style.gridTemplateColumns).toBe("repeat(3, minmax(0px, 1fr))");
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: originalInnerWidth });
     }

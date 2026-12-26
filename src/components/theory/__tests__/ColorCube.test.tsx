@@ -13,10 +13,16 @@ function renderWithLanguage(hlLevel: number | null = null) {
   );
 }
 
+function mockReducedMotion() {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Keep MediaQueryList's inherited event listeners when overriding the preference.
+  Object.defineProperty(media, "matches", { value: true });
+  return vi.spyOn(window, "matchMedia").mockReturnValue(media);
+}
+
 describe("ColorCube", () => {
   it("projects a regular cube with one uniform scale in both views", () => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const matchMedia = vi.spyOn(window, "matchMedia").mockReturnValue({ ...media, matches: true });
+    const matchMedia = mockReducedMotion();
     try {
       renderWithLanguage();
       const cube = screen.getByRole("group", { name: "Color Cube" });
@@ -41,8 +47,7 @@ describe("ColorCube", () => {
   });
 
   it("paints the correct crossings in reduced motion without promoting highlighted rear edges", () => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const matchMedia = vi.spyOn(window, "matchMedia").mockReturnValue({ ...media, matches: true });
+    const matchMedia = mockReducedMotion();
     try {
       renderWithLanguage(2);
       const cube = screen.getByRole("group", { name: "Color Cube" });
