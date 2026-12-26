@@ -4100,8 +4100,12 @@ button.theory-diagram-button {
   font-weight: 700;
 }
 .theory-hamming-sets-legend {
+  --hamming-legend-badge-size: 14px;
   display: flex;
+  align-items: center;
   justify-content: center;
+  /* Reserve the unscaled line so fitting the row cannot resize the observed caption. */
+  min-block-size: max(1lh, var(--hamming-legend-badge-size));
   margin-top: 4px;
   color: var(--c-text-muted, #9090b8);
   font-size: 11px;
@@ -4130,8 +4134,8 @@ button.theory-diagram-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(14px * var(--hamming-legend-scale, 1));
-  height: calc(14px * var(--hamming-legend-scale, 1));
+  width: calc(var(--hamming-legend-badge-size) * var(--hamming-legend-scale, 1));
+  height: calc(var(--hamming-legend-badge-size) * var(--hamming-legend-scale, 1));
   border-radius: 50%;
   background: var(--c-error, #ff4060);
   color: #fff;

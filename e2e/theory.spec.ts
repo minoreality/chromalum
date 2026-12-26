@@ -1374,6 +1374,43 @@ test("reports a codeword-shaped error pattern as undetected instead of a flip at
   }
 });
 
+test("fits the Hamming legend without resizing its own observer target", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("chromalum_lang", "en"));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 585, height: 698 });
+  await page.goto("theory-dev.html");
+  const legend = page.locator(".theory-hamming-sets-legend");
+  await expect(legend).toBeVisible();
+  const errors = await page.evaluateHandle(() => {
+    const messages: string[] = [];
+    window.addEventListener("error", ({ message }) => {
+      if (message.includes("ResizeObserver")) messages.push(message);
+    });
+    return messages;
+  });
+
+  await page.setViewportSize({ width: 656, height: 698 });
+  const sizes = await legend.evaluate(async (caption) => {
+    const row = caption.querySelector(".theory-hamming-sets-legend-row")!;
+    const measure = async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { width, height } = caption.getBoundingClientRect();
+      return { width, height, rowWidth: row.getBoundingClientRect().width };
+    };
+    const full = await measure();
+    // A container resize without a window resize must also refit the row.
+    caption.style.width = "75%";
+    const narrow = await measure();
+    caption.style.removeProperty("width");
+    return { full, narrow, restored: await measure() };
+  });
+  expect(await errors.jsonValue()).toEqual([]);
+  expect(sizes.narrow.rowWidth).toBeLessThanOrEqual(sizes.narrow.width);
+  expect(sizes.narrow.rowWidth).toBeLessThan(sizes.full.rowWidth);
+  expect(sizes.narrow.height).toBe(sizes.full.height);
+  expect(sizes.restored).toEqual(sizes.full);
+});
+
 test("connects accessible parity-set controls to four positions, live equations, and delayed error toggles", async ({ page }) => {
   for (const language of ["ja", "en"]) {
     await page.addInitScript((lang) => localStorage.setItem("chromalum_lang", lang), language);
