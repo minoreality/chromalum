@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 for (const language of ["ja", "en"]) {
   test(`links cube selection and hue-edge views while keeping the consolidated panels responsive (${language})`, async ({ page }) => {
@@ -1374,6 +1374,16 @@ test("reports a codeword-shaped error pattern as undetected instead of a flip at
   }
 });
 
+function collectResizeObserverErrors(page: Page) {
+  return page.evaluateHandle(() => {
+    const messages: string[] = [];
+    window.addEventListener("error", ({ message }) => {
+      if (message.includes("ResizeObserver")) messages.push(message);
+    });
+    return messages;
+  });
+}
+
 test("fits the Hamming legend without resizing its own observer target", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("chromalum_lang", "en"));
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1381,13 +1391,7 @@ test("fits the Hamming legend without resizing its own observer target", async (
   await page.goto("theory-dev.html");
   const legend = page.locator(".theory-hamming-sets-legend");
   await expect(legend).toBeVisible();
-  const errors = await page.evaluateHandle(() => {
-    const messages: string[] = [];
-    window.addEventListener("error", ({ message }) => {
-      if (message.includes("ResizeObserver")) messages.push(message);
-    });
-    return messages;
-  });
+  const errors = await collectResizeObserverErrors(page);
 
   await page.setViewportSize({ width: 656, height: 698 });
   const sizes = await legend.evaluate(async (caption) => {
@@ -1410,6 +1414,61 @@ test("fits the Hamming legend without resizing its own observer target", async (
   expect(sizes.narrow.height).toBe(sizes.full.height);
   expect(sizes.restored).toEqual(sizes.full);
 });
+
+for (const language of ["ja", "en"]) {
+  test(`keeps the Hamming legend inside its caption with wide glyphs (${language})`, async ({ page }) => {
+    await page.addInitScript((lang) => localStorage.setItem("chromalum_lang", lang), language);
+    await page.goto("theory-dev.html");
+    const legend = page.locator(".theory-hamming-sets-legend");
+    const errors = await collectResizeObserverErrors(page);
+    const measure = async (width: number) => {
+      if (page.viewportSize()?.width !== width) await page.setViewportSize({ width, height: 844 });
+      const layout = await legend.evaluate(async (caption) => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const box = caption.getBoundingClientRect();
+        const row = caption.querySelector(".theory-hamming-sets-legend-row")!;
+        const items = [...row.children].map((item) => item.getBoundingClientRect());
+        return {
+          left: items[0].left - box.left,
+          right: box.right - items.at(-1)!.right,
+          width: row.getBoundingClientRect().width,
+          height: box.height,
+        };
+      });
+      expect(layout.left, `${width}px left edge`).toBeGreaterThanOrEqual(0);
+      expect(layout.right, `${width}px right edge`).toBeGreaterThanOrEqual(0);
+      return layout;
+    };
+
+    const original = await measure(639);
+    await legend.evaluate((caption) => {
+      caption.style.fontFamily = '"MS Gothic", monospace';
+    });
+    const wide = await measure(639);
+    for (const width of [510, 430]) {
+      const narrow = await measure(width);
+      expect(narrow.height).toBe(wide.height);
+      expect(narrow.width).toBeLessThanOrEqual(wide.width);
+    }
+    expect(await measure(639)).toEqual(wide);
+
+    // Fixed spacing also changes the row width on hosts without MS Gothic.
+    const compact = await measure(430);
+    await legend.evaluate((caption) => {
+      caption.style.letterSpacing = "1px";
+    });
+    await measure(430);
+    await legend.evaluate((caption) => {
+      caption.style.removeProperty("letter-spacing");
+    });
+    expect(await measure(430)).toEqual(compact);
+    await legend.evaluate((caption) => {
+      caption.style.removeProperty("font-family");
+    });
+    expect(await measure(639)).toEqual(original);
+    expect(await errors.jsonValue()).toEqual([]);
+  });
+}
 
 test("connects accessible parity-set controls to four positions, live equations, and delayed error toggles", async ({ page }) => {
   for (const language of ["ja", "en"]) {
