@@ -4118,6 +4118,7 @@ button.theory-diagram-button {
   width: max-content;
   gap: calc(8px * var(--hamming-legend-scale, 1));
   font-size: calc(1em * var(--hamming-legend-scale, 1));
+  scale: var(--hamming-legend-correction, none);
   white-space: nowrap;
 }
 .theory-hamming-sets-legend-row,

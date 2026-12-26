@@ -29,23 +29,48 @@ function HammingLegend() {
     const row = rowRef.current;
     if (!container || !row) return;
     let mounted = true;
+    let resumeFrame = 0;
+    let fittedWidth = 0;
+    const rowWidth = () => row.getBoundingClientRect().width;
     const fit = () => {
       if (!mounted) return;
       // Measure at the normal size so widening the figure restores the text too.
       row.style.removeProperty("--hamming-legend-scale");
+      row.style.removeProperty("--hamming-legend-correction");
       const available = container.getBoundingClientRect().width;
-      const natural = row.getBoundingClientRect().width;
-      if (available > 0 && natural > available) {
-        row.style.setProperty("--hamming-legend-scale", String((available - 1) / natural));
+      const target = available - 1;
+      fittedWidth = rowWidth();
+      if (target > 0 && fittedWidth > available) {
+        row.style.setProperty("--hamming-legend-scale", String(target / fittedWidth));
+        // MS Gothic rounds glyph widths in steps. Scale the rendered row only
+        // when the smaller font still overflows.
+        fittedWidth = rowWidth();
+        if (fittedWidth > available) {
+          row.style.setProperty("--hamming-legend-correction", String(target / fittedWidth));
+          fittedWidth = rowWidth();
+        }
+      }
+    };
+    const onResize: ResizeObserverCallback = (entries, observer) => {
+      if (entries.some((entry) => entry.target === container)) {
+        fit();
+      } else if (rowWidth() !== fittedWidth) {
+        // A font change can resize just the row. Refit before paint, then resume
+        // observing it next frame so our own writes cannot retrigger this delivery.
+        observer.unobserve(row);
+        fit();
+        resumeFrame = requestAnimationFrame(() => observer.observe(row));
       }
     };
     fit();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
     observer?.observe(container);
+    observer?.observe(row);
     window.addEventListener("resize", fit);
     void document.fonts?.ready.then(fit);
     return () => {
       mounted = false;
+      cancelAnimationFrame(resumeFrame);
       observer?.disconnect();
       window.removeEventListener("resize", fit);
     };
