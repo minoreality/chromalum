@@ -21,11 +21,7 @@ function Harness({
   const controller = useAutomataState();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const geometry = useMemo(() => getPlaneGeometry(size, 1), [size]);
-  const {
-    cancelInteraction: _cancelInteraction,
-    cursorCell: _cursorCell,
-    ...handlers
-  } = useAutomataInteraction({
+  const interaction = useAutomataInteraction({
     canvasRef,
     active,
     controller,
@@ -35,7 +31,21 @@ function Harness({
   });
   return (
     <>
-      <canvas ref={canvasRef} role="application" tabIndex={0} {...handlers} />
+      <canvas
+        ref={canvasRef}
+        role="application"
+        tabIndex={0}
+        onFocus={interaction.onFocus}
+        onBlur={interaction.onBlur}
+        onPointerEnter={interaction.onPointerEnter}
+        onPointerDown={interaction.onPointerDown}
+        onPointerMove={interaction.onPointerMove}
+        onPointerLeave={interaction.onPointerLeave}
+        onPointerUp={interaction.onPointerUp}
+        onPointerCancel={interaction.onPointerCancel}
+        onLostPointerCapture={interaction.onLostPointerCapture}
+        onKeyDown={interaction.onKeyDown}
+      />
       <output data-testid="seed">{Array.from(controller.state.seed).join("")}</output>
       <output data-testid="color">{controller.state.color}</output>
       <output data-testid="selected">
