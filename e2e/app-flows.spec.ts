@@ -558,6 +558,28 @@ test.describe("mobile touch", () => {
     await expect.poll(() => canvasPixel(canvas, 160, 160)).toEqual([255, 255, 255, 255]);
   });
 
+  test("fits Gallery thumbnails on the first three-column layout with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSource(page);
+    await selectLevel(page, 2, "Red");
+    await page.getByRole("application", { name: "Drawing canvas (grayscale)" }).tap();
+    await page.getByRole("tab", { name: "Gallery" }).tap();
+    await expect(page.locator(".gallery-grid canvas").first()).toBeVisible();
+
+    const small = page.getByRole("button", { name: "Thumbnail size S" });
+    const layout = await small.evaluate(async (button: HTMLButtonElement) => {
+      const grid = document.querySelector(".gallery-grid")!;
+      const columns = () => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+      const before = columns();
+      // Read the first committed layout before a frame can finish a short transition.
+      button.click();
+      await Promise.resolve();
+      return { before, after: columns(), overflow: grid.scrollWidth - grid.clientWidth };
+    });
+    expect(layout).toEqual({ before: 2, after: 3, overflow: 0 });
+  });
+
   /**
    * The Hex diagram's pin, driven by real touch. A pin is placed by a long press
    * where there is no right button, and the timer that stands in for one only
