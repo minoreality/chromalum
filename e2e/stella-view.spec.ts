@@ -68,9 +68,9 @@ async function doublePress(page: Page, graph: Locator, input: "mouse" | "touch",
 async function expectNodeView(graph: Locator, level: number, initial = false) {
   await expect(graph).toHaveAttribute("data-stella-front", String(level));
   await expect(graph).toHaveAttribute("data-stella-turn", "1");
+  // With reduced motion the destination can change before the projected vertices do.
+  await expect.poll(async () => (await geometry(graph))[level]).toMatchObject({ x: 90, y: 63 });
   const points = await geometry(graph);
-  expect(points[level].x).toBe(90);
-  expect(points[level].y).toBe(63);
   expect(points[level].depth).toBe(Math.min(...Object.values(points).map((point) => point.depth)));
   const red = points[level ^ 2],
     cyan = points[level ^ 5];
@@ -169,7 +169,7 @@ for (const input of ["mouse", "touch"] as const) {
         if (level === 6) await graph.screenshot({ path: testInfo.outputPath("white-front-shortest-" + input + ".png") });
         await doublePress(page, graph, input, null);
         await expect(graph).toHaveAttribute("data-stella-view", "default");
-        expect(await geometry(graph)).toEqual(initial);
+        await expect.poll(() => geometry(graph)).toEqual(initial);
         expect(await readout.textContent()).toBe(comparison);
         await doublePress(page, graph, input, null);
         await expectNodeView(graph, other);
