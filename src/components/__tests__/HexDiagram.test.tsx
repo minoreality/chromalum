@@ -80,8 +80,8 @@ describe("HexDiagram", () => {
     render(<HexDiagram {...makeProps()} />);
     const diceButton = screen.getByRole("button", { name: "btn_random_color()" });
     expect(diceButton.classList.contains("hex-dice-button")).toBe(true);
-    expect(diceButton.getAttribute("style")).toContain("touch-action: manipulation");
-    expect(diceButton.getAttribute("style")).toContain("outline: none");
+    expect(diceButton.style.touchAction).toBe("manipulation");
+    expect(diceButton.style.outlineStyle).toBe("none");
   });
 
   it("sizes an active dot by its share of the canvas, on one scale for vertex and edge", () => {

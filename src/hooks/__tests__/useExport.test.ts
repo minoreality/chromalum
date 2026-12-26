@@ -42,6 +42,7 @@ describe("useExport", () => {
   const origShare = navigator.share;
   const origCanShare = navigator.canShare;
   const origUA = navigator.userAgent;
+  const fakeUrl = "blob:http://localhost/fake";
 
   const setUA = (ua: string) => {
     Object.defineProperty(navigator, "userAgent", { value: ua, writable: true, configurable: true });
@@ -49,7 +50,9 @@ describe("useExport", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.restoreAllMocks();
+    // Vitest cannot convert jsdom 31.3 Blobs to Node object URLs.
+    vi.spyOn(URL, "createObjectURL").mockReturnValue(fakeUrl);
+    vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
     mockShowToast.mockClear();
     mockRenderBuf.mockClear();
     // Default: no Web Share API
@@ -60,6 +63,7 @@ describe("useExport", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -113,10 +117,6 @@ describe("useExport", () => {
       const canvas = fakeCanvasWithBlob(blob);
       const ref = { current: canvas } as React.RefObject<HTMLCanvasElement | null>;
 
-      const fakeUrl = "blob:http://localhost/fake";
-      vi.spyOn(URL, "createObjectURL").mockReturnValue(fakeUrl);
-      vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
-
       const mockAnchor = { href: "", download: "", click: vi.fn() } as unknown as HTMLAnchorElement;
       vi.spyOn(document, "createElement").mockReturnValue(mockAnchor as unknown as HTMLElement);
       vi.spyOn(document.body, "appendChild").mockReturnValue(mockAnchor as unknown as Node);
@@ -124,6 +124,7 @@ describe("useExport", () => {
 
       result.current.saveColor(ref, "my-art.png");
 
+      expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
       expect(document.createElement).toHaveBeenCalledWith("a");
       expect(mockAnchor.href).toBe(fakeUrl);
       expect(mockAnchor.download).toBe("my-art.png");
@@ -167,7 +168,6 @@ describe("useExport", () => {
       vi.spyOn(document, "createElement").mockReturnValue(mockAnchor as unknown as HTMLElement);
       vi.spyOn(document.body, "appendChild").mockReturnValue(mockAnchor as unknown as Node);
       vi.spyOn(document.body, "removeChild").mockReturnValue(mockAnchor as unknown as Node);
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:http://localhost/fake");
 
       result.current.saveColor(ref, "abort.png");
       await vi.waitFor(() => expect(mockShare).toHaveBeenCalled());
@@ -190,7 +190,6 @@ describe("useExport", () => {
       vi.spyOn(document, "createElement").mockReturnValue(mockAnchor as unknown as HTMLElement);
       vi.spyOn(document.body, "appendChild").mockReturnValue(mockAnchor as unknown as Node);
       vi.spyOn(document.body, "removeChild").mockReturnValue(mockAnchor as unknown as Node);
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:http://localhost/fake");
       vi.spyOn(window, "open").mockReturnValue(null);
 
       result.current.saveColor(ref, "blocked.png");
@@ -233,8 +232,6 @@ describe("useExport", () => {
       vi.spyOn(document, "createElement").mockReturnValue(mockAnchor as unknown as HTMLElement);
       vi.spyOn(document.body, "appendChild").mockReturnValue(mockAnchor as unknown as Node);
       vi.spyOn(document.body, "removeChild").mockReturnValue(mockAnchor as unknown as Node);
-      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:http://localhost/fake");
-      vi.spyOn(URL, "revokeObjectURL").mockReturnValue();
 
       result.current.saveColor(ref, "desktop.png");
 
