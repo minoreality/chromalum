@@ -98,7 +98,7 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.9",
-    "fast-check": "^4.10.2",
+    "fast-check": "^5.0.1",
     "husky": "^9.1.7",
     "jsdom": "^31.3.0",
     "knip": "^6.57.0",
